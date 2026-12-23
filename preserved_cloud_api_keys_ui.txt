@@ -1,0 +1,161 @@
+================================================================================
+PRESERVED FEATURE: "Connect Cloud API Keys" Modal (Frontend User Key Input)
+================================================================================
+
+WHY THIS WAS PRESERVED (IMPORTANT - READ THIS TO REMEMBER):
+--------------------------------------------------------------------------------
+1. We switched Online Cloud Mode to use YOUR OWN API keys hosted securely on
+   Render as Environment Variables (`GROQ_API_KEY`, `OPENROUTER_API_KEY`,
+   `GEMINI_API_KEY`).
+2. Because the keys are stored on the Render server, visitors/users of your
+   website no longer need to see or fill out the "Connect Cloud API Keys"
+   popup when clicking "Online Cloud Mode".
+3. Instead of deleting this feature permanently, it has been preserved here in
+   text format (and commented out in `dashboard.html` and `backend.js`) so that
+   whenever you want to allow users to enter their own API keys again, you can
+   easily copy/uncomment this code back into place.
+
+HOW TO RE-ENABLE THIS FEATURE LATER:
+--------------------------------------------------------------------------------
+1. In `dashboard.html`: Uncomment the `<div class="mode-modal-backdrop" id="online-keys-modal">`
+   block (or paste the HTML below back in).
+2. In `backend.js`: Uncomment the `onlineKeysModal` / `saveApiKeysBtn` listeners
+   and restore the `hasAnyKey` check in `chooseOnlineModeBtn`,
+   `alertUseOnlineBtn`, `drawerModeToggleBtn`, and `handleSendMessage`.
+
+================================================================================
+1. PRESERVED HTML (from dashboard.html)
+================================================================================
+
+  <!-- 2. Online API Keys Configuration Modal -->
+  <div class="mode-modal-backdrop" id="online-keys-modal" style="display: none;">
+    <div class="mode-modal-glass keys-modal-glass">
+      <div class="mode-modal-header">
+        <h2>Connect Cloud API Keys</h2>
+        <p>Enter your API key(s). Keys are securely used for this session.</p>
+      </div>
+
+      <div class="api-keys-form">
+        <!-- Groq API Key -->
+        <div class="api-key-group">
+          <label for="groq-api-key-input">
+            <span>Groq API Key (Ultra-fast Llama &amp; Qwen)</span>
+          </label>
+          <input
+            type="password"
+            id="groq-api-key-input"
+            class="api-key-input"
+            placeholder="gsk_..."
+            autocomplete="off"
+          />
+        </div>
+
+        <!-- OpenRouter API Key -->
+        <div class="api-key-group">
+          <label for="openrouter-api-key-input">
+            <span>OpenRouter API Key (Qwen, Claude, Mistral)</span>
+          </label>
+          <input
+            type="password"
+            id="openrouter-api-key-input"
+            class="api-key-input"
+            placeholder="sk-or-v1-..."
+            autocomplete="off"
+          />
+        </div>
+
+        <!-- Gemini API Key -->
+        <div class="api-key-group">
+          <label for="gemini-api-key-input">
+            <span>Google Gemini API Key (Multimodal Vision &amp; Text)</span>
+          </label>
+          <input
+            type="password"
+            id="gemini-api-key-input"
+            class="api-key-input"
+            placeholder="AIzaSy..."
+            autocomplete="off"
+          />
+        </div>
+
+        <p class="api-keys-note">
+          <i class="fa-solid fa-circle-info"></i>
+          At least one API key is required. Groq is free and recommended for instant testing.
+        </p>
+
+        <div class="api-keys-actions">
+          <button type="button" class="api-key-save-btn" id="save-api-keys-btn">
+            <i class="fa-solid fa-plus"></i>
+            <span>Add &amp; Enable Online Mode</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+================================================================================
+2. PRESERVED JAVASCRIPT (from backend.js)
+================================================================================
+
+  // Welcome Modal: Online Choice -> Open Keys Config
+  if (chooseOnlineModeBtn) {
+    chooseOnlineModeBtn.addEventListener('click', () => {
+      if (modeWelcomeModal) modeWelcomeModal.style.display = 'none';
+      if (onlineKeysModal) onlineKeysModal.style.display = 'flex';
+    });
+  }
+
+  // Close Keys Modal
+  if (closeKeysModalBtn) {
+    closeKeysModalBtn.addEventListener('click', () => {
+      if (onlineKeysModal) onlineKeysModal.style.display = 'none';
+    });
+  }
+
+  // Save API Keys & Enable Online Mode
+  if (saveApiKeysBtn) {
+    saveApiKeysBtn.addEventListener('click', () => {
+      const groqKey = groqApiKeyInput ? groqApiKeyInput.value.trim() : '';
+      const openrouterKey = openrouterApiKeyInput ? openrouterApiKeyInput.value.trim() : '';
+      const geminiKey = geminiApiKeyInput ? geminiApiKeyInput.value.trim() : '';
+
+      if (!groqKey && !openrouterKey && !geminiKey) {
+        alert('Please enter at least one API key (Groq, OpenRouter, or Gemini).');
+        return;
+      }
+
+      apiKeys.groq = groqKey;
+      apiKeys.openrouter = openrouterKey;
+      apiKeys.gemini = geminiKey;
+
+      if (groqKey) localStorage.setItem('chatbotai_groq_key', groqKey);
+      if (openrouterKey) localStorage.setItem('chatbotai_openrouter_key', openrouterKey);
+      if (geminiKey) localStorage.setItem('chatbotai_gemini_key', geminiKey);
+
+      if (onlineKeysModal) onlineKeysModal.style.display = 'none';
+      updateModeUI('online');
+    });
+  }
+
+  // Offline Alert: Use Online Mode Instead
+  if (alertUseOnlineBtn) {
+    alertUseOnlineBtn.addEventListener('click', () => {
+      if (offlineAlertModal) offlineAlertModal.style.display = 'none';
+      if (onlineKeysModal) onlineKeysModal.style.display = 'flex';
+    });
+  }
+
+  // In drawerModeToggleBtn (when switching from offline -> online):
+  const hasKeys = Boolean(apiKeys.groq || apiKeys.openrouter || apiKeys.gemini);
+  if (hasKeys) {
+    updateModeUI('online');
+  } else {
+    if (onlineKeysModal) onlineKeysModal.style.display = 'flex';
+  }
+
+  // In handleSendMessage (when currentExecutionMode === 'online'):
+  const hasAnyKey = Boolean(apiKeys.groq || apiKeys.openrouter || apiKeys.gemini);
+  if (!hasAnyKey) {
+    if (onlineKeysModal) onlineKeysModal.style.display = 'flex';
+    throw new Error('Please add an online API key (Groq, OpenRouter, or Gemini) to use Online Mode.');
+  }
